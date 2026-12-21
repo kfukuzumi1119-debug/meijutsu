@@ -238,3 +238,5 @@ ul.tips li{background:#f6efdf;border-radius:4px;padding:7px 10px;font-size:14.5p
 .plist2 .pa span small{display:block;font-size:11px;line-height:1.2}
 .legend{font-size:12.5px;color:var(--sub);margin:10px 0 0}
 @media (max-width:640px){.plist2 .pa span small{display:inline;margin-left:4px}}
+small.term{font-family:var(--go);font-weight:400;font-size:11.5px;color:#8a8070;margin:0 2px;white-space:nowrap}
+.bn small.term{color:#cbbf9f}

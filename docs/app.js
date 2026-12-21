@@ -8,6 +8,11 @@ const PREF = [['北海道',141.35,43.06],['青森県',140.74,40.82],['岩手県'
 const ELN = ['木', '火', '土', '金', '水'];
 const WEST_EL = { 火: 1, 地: 2, 風: 0, 水: 4 };   // 西洋のエレメント → 五行（独自の対応：風は木＝巽の風）
 const WD = '日月火水木金土';
+// 専門用語のやさしい言いかえ
+const TSU_PLAIN = ['マイペース型', 'チームワーク型', '楽しむ型', '感性型', '社交・商売型', 'コツコツ型', '行動・挑戦型', 'きちんと型', 'ひらめき型', '学び型'];
+const SANKU_PLAIN = { 命: 'そっくりな二人', 業: '前世からの縁', 胎: '未来につながる縁', 栄: 'ともに栄える縁', 親: '家族のような縁', 友: '友だちの縁', 成: 'いっしょに成し遂げる縁', 安: '安らぎの縁', 衰: 'ゆるみやすい縁', 危: '刺激し合う縁', 壊: '強く影響し合う縁' };
+const ELP = ['木（伸びる力）', '火（照らす力）', '土（育む力）', '金（磨く力）', '水（流れる知恵）'];
+const term = t => `<small class="term">${t}</small>`;
 
 /* ---------- フォーム ---------- */
 function opt(sel, from, to, pad, selected) { let h = ''; for (let i = from; i <= to; i++) h += `<option value="${i}"${i === selected ? ' selected' : ''}>${pad ? String(i).padStart(2, '0') : i}</option>`; sel.insertAdjacentHTML('beforeend', h); }
@@ -107,7 +112,7 @@ function dayDetail(R, I, k) {
   const dir = I.month.dirs.dirs, goods = Object.keys(dir).filter(x => dir[x].good);
   const past = k < 0;
   return `<div class="dhead">
-    <div class="dl"><div class="dlab">${label}の運勢${past ? '<small>（ふりかえり）</small>' : ''}</div><div class="ddate">${date.getMonth() + 1}月${date.getDate()}日（${wd}）<small>${lunarJa(I.lunar)}・${I.gz}の日</small></div></div>
+    <div class="dl"><div class="dlab">${label}の運勢${past ? '<small>（ふりかえり）</small>' : ''}</div><div class="ddate">${date.getMonth() + 1}月${date.getDate()}日（${wd}）<small>${lunarJa(I.lunar)}</small></div></div>
     <div class="dr"><div class="bigstars">${starStr(I.stars)}</div><div class="dword">${STAR_WORD[I.stars]}</div></div>
    </div>
    <p class="dmsg">${past ? '昨日は' : ''}${esc(T.pday[I.pday].replace('日。', '日'))}${past ? 'でした。' : '。'}${catMsg(I.cat, past)}</p>
@@ -118,10 +123,10 @@ function dayDetail(R, I, k) {
     <div><small>今月の吉方位</small><b>${goods.length ? goods.join('・') : 'なし'}</b></div>
    </div>
    <ul class="tl">
-    ${I.sk ? `<li><b>人との縁<small>宿曜：${M.SHUKU[I.shuku]}宿の日（${I.sk.name}）</small></b><span>${I.sk.day}</span></li>` : ''}
-    <li><b>仕事・行動<small>四柱推命：${I.gz}の日・${I.ts.name}</small></b><span>${I.ts.day}</span></li>
-    <li><b>気持ち<small>西洋：月は${M.SIGNS[I.moonSign]}</small></b><span>${I.mr.text}</span></li>
-    ${I.tenchuDay ? `<li><b>注意<small>算命学：天中殺の日</small></b><span>あなたの天中殺にあたる日です。新しいことを始めるより、いつもの用事を丁寧にこなすのに向いています。</span></li>` : ''}
+    ${I.sk ? `<li><b>人との縁<small>宿曜より：今日は「${SANKU_PLAIN[I.sk.name]}」の日</small></b><span>${I.sk.day}</span></li>` : ''}
+    <li><b>仕事・行動<small>四柱推命より：今日は「${TSU_PLAIN[I.tsuhen]}」の日</small></b><span>${I.ts.day}</span></li>
+    <li><b>気持ち<small>西洋占星術より：今日の月は${M.SIGNS[I.moonSign]}</small></b><span>${I.mr.text}</span></li>
+    ${I.tenchuDay ? `<li><b>注意<small>算命学より：運気の充電日（天中殺）</small></b><span>運気がひと休みする日（算命学でいう天中殺）です。新しいことを始めるより、いつもの用事を丁寧にこなすのに向いています。</span></li>` : ''}
    </ul>`;
 }
 function secToday(R) {
@@ -138,7 +143,7 @@ function secToday(R) {
   const D = days[1], dir = D.month.dirs.dirs;
   const comp = ['北西', '北', '北東', '西', '中', '東', '南西', '南', '南東'].map(k => {
     if (k === '中') return `<div class="c"><b>中央</b>${'〇一二三四五六七八九'[D.month.star]}</div>`;
-    const o = dir[k]; return `<div class="${o.good ? 'good' : o.bad ? 'bad' : ''}"><b>${k}</b>${'〇一二三四五六七八九'[o.star]}${o.bad ? `<span>${o.bad}</span>` : o.good ? '<span>吉</span>' : ''}</div>`;
+    const o = dir[k]; return `<div class="${o.good ? 'good' : o.bad ? 'bad' : ''}"><b>${k}</b>${'〇一二三四五六七八九'[o.star]}${o.bad ? `<span title="${o.bad}">避けたい</span>` : o.good ? '<span>おすすめ</span>' : ''}</div>`;
   }).join('');
   const goods = Object.keys(dir).filter(k => dir[k].good);
   const body = `<h3 class="h3">1週間の運勢</h3>
@@ -148,7 +153,7 @@ function secToday(R) {
   <h3 class="h3">今月の吉方位（九星気学）</h3>
   <p style="margin:0;font-size:14.5px">${goods.length ? `<b>${goods.join('・')}</b>が、あなた（${T.kyusei[R.kyusei.hon].name}）にとっての吉方位です。旅行やお出かけの参考に。` : '今月は本命星にとっての吉方位がありません。遠出は来月以降の計画にすると安心です。'}</p>
   <div class="compass" aria-label="方位盤（上が北）">${comp}</div>
-  <p class="note">方位盤は上が北。緑が吉方位、赤は九星気学で避けるとされる方位（五黄殺・暗剣殺・本命殺・本命的殺・破）です。</p>
+  <p class="note">方位盤は上が北。緑が今月おすすめの方位、赤は九星気学で今月は避けたほうがよいとされる方位です。</p>
   ${how(['星の数（総合）は、宿曜（今日の宿とあなたの本命宿の関係）・四柱推命（今日の干支の通変星）・西洋占星術（今日の月の星座とあなたの太陽星座の角度）の点数を足し、天中殺の日は1つ下げて5段階にしています。', '対人運は宿曜、仕事運と金運は四柱推命の通変星、気分は月の角度から出しています。', 'ラッキーナンバーは数秘術の個人日（生まれた月日＋その日の年月日を1けたにした数）です。', 'ラッキーカラーは、その日の干の五行が生み出す五行（木→火→土→金→水→木）の色です。', '吉方位：月盤で本命星と相生・比和の星がある方位から、五黄殺・暗剣殺・本命殺・本命的殺・月破を除いています。'])}`;
   return sec('s-today', '今日の運勢', `${base.getMonth() + 1}月${base.getDate()}日（${WD[base.getDay()]}）・昨日から1週間先まで`, '', body, 'today');
 }
@@ -179,11 +184,11 @@ function secSum(R) {
   const shibiV = sh ? (sh.main.length ? sh.main.join('・') : '空宮') : '時刻があれば';
   const cards = [
     ['s-west', '西洋占星術', `太陽 ${sunS.name}`, sunS.kw.join('・')],
-    ['s-shichu', '四柱推命', `日干 ${stem.name}（${stem.img}）`, `${stem.read}`],
-    ['s-sanmei', '算命学', center.name, center.kw.join('・')],
+    ['s-shichu', '四柱推命', `${stem.img}タイプ`, `生まれた日の性質（日干：${stem.name}）`],
+    ['s-sanmei', '算命学', `${center.kw[0]}の星`, `心の中心（${center.name}）`],
     ['s-kyusei', '九星気学', hon.name, hon.kw.join('・')],
-    ['s-shibi', '紫微斗数', `命宮 ${shibiV}`, sh ? sh.kyokuName : '命盤には時刻が必要です'],
-    ['s-sukuyo', '宿曜占星術', su ? su.name : '―', su ? lunarJa(R.lunar) + '生まれ' : ''],
+    ['s-shibi', '紫微斗数', sh ? `${shibiV}の星` : '時刻があれば', sh ? 'あなたの人生の中心の星' : '生まれた時刻が必要です'],
+    ['s-sukuyo', '宿曜占星術', su ? su.name : '―', su ? '生まれた日の月の位置' : ''],
     ['s-num', '数秘術', `ライフパス ${R.num.life}`, nu.kw.join('・')]
   ].map(([id, a, v, s]) => `<a class="g7" href="#${id}" style="background-image:linear-gradient(#0b1430cc,#0b1430ee),url(img/${{'s-west':'west','s-shichu':'shichu','s-sanmei':'sanmei','s-kyusei':'kyusei','s-shibi':'shibi','s-sukuyo':'sukuyo','s-num':'num'}[id]}.jpg)"><div class="a">${a}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></a>`).join('');
   const bars = el.map((v, i) => `<span>${ELN[i]}</span><div class="b"><i class="e${i}" style="width:${Math.round(v / max * 100)}%"></i></div><span>${Math.round(v / tot * 100)}%</span>`).join('');
@@ -203,29 +208,29 @@ function secSum(R) {
   const detail = [
     ch('一', 'あなたの本質', `<p>${T.el_core[strong]}</p>
       <p>西洋占星術では、太陽が<b>${sunS.name}</b>。${sunS.text}</p>
-      <p>四柱推命で見ると、あなたの日干は<b>${stem.name}（${stem.img}）</b>。${first(stem.text)}算命学では心の中心に<b>${center.name}</b>があり、${center.text}</p>
-      <p>九星気学の本命星は<b>${hon.name}</b>。${first(hon.text)}${su ? `宿曜では<b>${su.name}</b>の生まれで、${first(shukuTx)}` : ''}</p>`),
+      <p>四柱推命で生まれた日の性質を見ると、あなたは<b>「${stem.img}」タイプ</b>${term('日干：' + stem.name)}。${first(stem.text)}算命学で心の中心を見ると<b>「${center.kw.join('・')}」の星</b>${term(center.name)}。${center.text}</p>
+      <p>九星気学で生まれ年の星を見ると<b>${hon.name}</b>${term('本命星')}。${first(hon.text)}${su ? `宿曜では、生まれた日に月があった場所が<b>${su.name}</b>で、${first(shukuTx)}` : ''}</p>`),
     ch('二', '恋愛・人間関係', `<p>恋愛のスタイルを表す金星は<b>${M.SIGNS[venS]}</b>にあります。${T.venus[venS]}</p>
       ${moon ? `<p>素の気持ちを表す月は<b>${moon.name}</b>。${moon.moon}</p>` : ''}
       <p>${T.el_love[strong]}</p>
       <p class="hint2">気になる人との相性は、下の「相性占い」で見られます。</p>`),
-    ch('三', '仕事・才能', `<p>社会での持ち味を表す月柱の通変星は<b>${T.tsuhen[monT].name}</b>（算命学では${T.tsuhen[monT].sanmei}）。${T.tsuhen[monT].text}${T.work_tsuhen[monT]}</p>
+    ch('三', '仕事・才能', `<p>四柱推命で社会での持ち味を見ると、あなたは<b>「${TSU_PLAIN[monT]}」</b>${term('月柱の通変星：' + T.tsuhen[monT].name)}。${T.tsuhen[monT].text}${T.work_tsuhen[monT]}</p>
       <p>行動のスタイルを表す火星は<b>${M.SIGNS[marS]}</b>。${T.mars[marS]}</p>
       ${w.pos.mc !== undefined ? `<p>社会での顔（MC）は<b>${M.SIGNS[signOf(w.pos.mc)]}</b>。キーワードは「${T.signs[signOf(w.pos.mc)].kw.join('・')}」で、これが仕事で目指す姿のヒントになります。</p>` : ''}
-      <p>${T.el_work[strong]}数秘術のライフパス<b>${R.num.life}</b>は「${nu.kw.join('・')}」の数。${first(nu.text)}</p>`),
+      <p>${T.el_work[strong]}数秘術で生年月日から出した数は<b>${R.num.life}</b>${term('ライフパス数')}で、「${nu.kw.join('・')}」を表します。${first(nu.text)}</p>`),
     ch('四', 'お金', `<p>${T.el_money[strong]}</p>
-      <p>四柱推命では、月柱の${T.tsuhen[monT].name}から見て、${[0, 1].includes(monT) ? '自分の力で稼ぐ・仲間と稼ぐ' : [2, 3].includes(monT) ? '才能や楽しみをお金に変える' : [4, 5].includes(monT) ? 'お金そのものを扱い、増やす' : [6, 7].includes(monT) ? '責任ある立場で信用を得て稼ぐ' : '知恵や専門知識を生かして稼ぐ'}のが向いている形です。</p>`),
-    ch('五', 'いまの運気の流れ', `<p>今年（${ty}年）は数秘術の個人年<b>${R.num.pyear}</b>。${T.pyear[R.num.pyear]}</p>
-      ${dai ? `<p>四柱推命の大運では、${dai.age}歳からの10年は<b>${dai.gz}（${T.tsuhen[dai.tsuhen].name}）</b>の時期。${T.tsuhen[dai.tsuhen].text}</p>` : `<p class="hint2">性別を選ぶと、10年ごとの運の流れ（大運）もここに出ます。</p>`}
-      <p>算命学の天中殺は<b>${tcName}天中殺</b>。${nextTc[0] === ty ? `<b>今年（${ty}年）は天中殺の年</b>です。新しく始めるより、これまでのことを整え、守りを固めるのに向いています。` : `次の天中殺の年は<b>${nextTc.join('年・')}年</b>。その前に新しいことの土台を作っておくと安心です。`}</p>`),
+      <p>社会での持ち味（${TSU_PLAIN[monT]}）から見ると、${[0, 1].includes(monT) ? '自分の力で稼ぐ・仲間と稼ぐ' : [2, 3].includes(monT) ? '才能や楽しみをお金に変える' : [4, 5].includes(monT) ? 'お金そのものを扱い、増やす' : [6, 7].includes(monT) ? '責任ある立場で信用を得て稼ぐ' : '知恵や専門知識を生かして稼ぐ'}のが向いている形です。</p>`),
+    ch('五', 'いまの運気の流れ', `<p>今年（${ty}年）のテーマは、数秘術で<b>「${R.num.pyear}の年」</b>${term('個人年')}。${T.pyear[R.num.pyear]}</p>
+      ${dai ? `<p>四柱推命で10年ごとの運の流れを見ると、${dai.age}歳からの10年は<b>「${TSU_PLAIN[dai.tsuhen]}」の時期</b>${term('大運：' + dai.gz + '・' + T.tsuhen[dai.tsuhen].name)}。${T.tsuhen[dai.tsuhen].text}</p>` : `<p class="hint2">性別を選ぶと、10年ごとの運の流れ（大運）もここに出ます。</p>`}
+      <p>算命学では、12年に2年、運気がひと休みする「充電期間」があります${term('天中殺：' + tcName + '天中殺')}。${nextTc[0] === ty ? `<b>今年（${ty}年）がその充電期間</b>です。新しく始めるより、これまでのことを整え、守りを固めるのに向いています。` : `次の充電期間は<b>${nextTc.join('年・')}年</b>。その前に新しいことの土台を作っておくと安心です。`}</p>`),
     ch('六', '気をつけたいこと', `<p>${T.el_caution[strong]}</p>`),
     ch('七', '開運のヒント', `<p>${T.gogyo.weak[weak]}</p>
-      <ul class="tips"><li><b>補い色</b>：${T.gogyo.colors[weak]}（少なめの「${ELN[weak]}」の色）</li><li><b>今月の吉方位</b>：${goods.length ? goods.join('・') : '今月はなし（来月以降に）'}</li><li><b>大切な数</b>：${R.num.life}（ライフパス数）</li><li><b>ラッキーカラー（今日）</b>：${T.gogyo.colors[(M.STEM_EL[M.today(R, now).dgz % 10] + 1) % 5]}</li></ul>`)
+      <ul class="tips"><li><b>補い色</b>：${T.gogyo.colors[weak]}（少なめの「${ELN[weak]}」の色）</li><li><b>今月の吉方位</b>：${goods.length ? goods.join('・') : '今月はなし（来月以降に）'}</li><li><b>大切な数</b>：${R.num.life}</li><li><b>ラッキーカラー（今日）</b>：${T.gogyo.colors[(M.STEM_EL[M.today(R, now).dgz % 10] + 1) % 5]}</li></ul>`)
   ].join('');
-  const body = `<div class="easy"><b>あなたはこんな人</b><p>表の顔は<b>${esc(sunS.kw[0])}</b>、心の中心には<b>${esc(center.kw[0])}</b>、まわりには<b>${esc(hon.kw[0])}</b>と映り、人生のテーマは<b>${esc(nu.kw[0])}</b>。7つの術を合わせると、五行では「${ELN[strong]}」がいちばん強いタイプです。</p></div>
+  const body = `<div class="easy"><b>あなたはこんな人</b><p>表の顔は<b>${esc(sunS.kw[0])}</b>、心の中心には<b>${esc(center.kw[0])}</b>、まわりには<b>${esc(hon.kw[0])}</b>と映り、人生のテーマは<b>${esc(nu.kw[0])}</b>。7つの術を合わせると、5つの気（木・火・土・金・水）のうち「${ELP[strong]}」がいちばん強いタイプです。</p></div>
   <p style="margin:4px 0 0">${birthLabel(R)} 生まれ${R.input.place && R.hasTime ? `（${esc(R.input.place)}）` : ''}</p>
   <div class="grid7">${cards}</div>
-  <h3 class="h3">7つの術をまたいだ「五行」のバランス</h3>
+  <h3 class="h3">7つの術を合わせた「5つの気」のバランス</h3><p class="hint2" style="margin:0">東洋の占いでは、すべてを木・火・土・金・水の5つの気（五行）で表します。</p>
   <div class="bars">${bars}</div>
   <p>${T.gogyo.strong[strong]}</p>
   <h3 class="h3">7つの術で読む、あなたのこと</h3>
@@ -247,28 +252,28 @@ const lvStar = (v, t) => v <= t[0] ? 1 : v <= t[1] ? 2 : v <= t[2] ? 3 : v <= t[
 function pairCalc(A, B) {
   const P = T.pair, out = [];
   // 宿曜
-  let sk = null; if (A.sukuyo && B.sukuyo) { const r = M.sankuRel(A.sukuyo.shuku, B.sukuyo.shuku); sk = { r, score: T.sanku[r].score }; out.push(['宿曜占星術', `${M.SHUKU[A.sukuyo.shuku]}宿 × ${M.SHUKU[B.sukuyo.shuku]}宿　「${r}」の関係`, P.sanku[r], sk.score * 2]); }
+  let sk = null; if (A.sukuyo && B.sukuyo) { const r = M.sankuRel(A.sukuyo.shuku, B.sukuyo.shuku); sk = { r, score: T.sanku[r].score }; out.push(['宿曜占星術', `「${SANKU_PLAIN[r]}」${term(M.SHUKU[A.sukuyo.shuku] + '宿 × ' + M.SHUKU[B.sukuyo.shuku] + '宿・' + r)}`, P.sanku[r], sk.score * 2]); }
   // 四柱推命
   const a = A.shichu.me, b = B.shichu.me;
   const stRel = Math.abs(a - b) === 5 ? '干合' : elRel(M.STEM_EL[a], M.STEM_EL[b]);
   const stS = { 干合: 3, 比和: 1, 我生: 1, 生我: 2, 我剋: -1, 剋我: -1 }[stRel];
-  out.push(['四柱推命', `日干 ${M.STEM[a]} × ${M.STEM[b]}　「${stRel === '干合' ? '干合' : { 比和: '比和', 我生: '相生（あなた→相手）', 生我: '相生（相手→あなた）', 我剋: '相剋（あなた→相手）', 剋我: '相剋（相手→あなた）' }[stRel]}」`, P.stem[stRel], stS]);
+  out.push(['四柱推命', `生まれた日の性質 ${T.stems[a].img} × ${T.stems[b].img}：「${{ 干合: '強く惹かれ合う', 比和: '似た者どうし', 我生: 'あなたが支える', 生我: '相手が支えてくれる', 我剋: 'あなたがリードする', 剋我: '相手がリードする' }[stRel]}」${term('日干 ' + M.STEM[a] + '×' + M.STEM[b])}`, P.stem[stRel], stS]);
   // 九星
   const kr = elRel(KY_EL[A.kyusei.hon], KY_EL[B.kyusei.hon]), kyS = { 比和: 1, 我生: 1, 生我: 1, 我剋: -1, 剋我: -1 }[kr];
-  out.push(['九星気学', `${T.kyusei[A.kyusei.hon].name} × ${T.kyusei[B.kyusei.hon].name}`, P.kyusei[kr], kyS]);
+  out.push(['九星気学', `生まれ年の星 ${T.kyusei[A.kyusei.hon].name} × ${T.kyusei[B.kyusei.hon].name}：「${{ 比和: '似た者どうし', 我生: 'あなたが支える', 生我: '相手が支えてくれる', 我剋: 'あなたがリードする', 剋我: '相手がリードする' }[kr]}」`, P.kyusei[kr], kyS]);
   // 西洋
   const sa = signOf(A.west.pos.sun), sb = signOf(B.west.pos.sun), dd = ((sb - sa) % 12 + 12) % 12, di = Math.min(dd, 12 - dd);
   const suS = [1, 0, 1, -1, 2, 0, 1][di];
-  out.push(['西洋占星術', `太陽 ${M.SIGNS[sa]} × ${M.SIGNS[sb]}`, P.sun[di], suS]);
+  out.push(['西洋占星術', `星座 ${M.SIGNS[sa]} × ${M.SIGNS[sb]}：「${['同じ星座', 'となりの星座', '話が合う星座', '刺激し合う星座', '気が合う星座', '学び合う星座', '正反対の星座'][di]}」`, P.sun[di], suS]);
   // 数秘
   const la = numBase(A.num.life), lb = numBase(B.num.life), ga = numGroup(la), gb = numGroup(lb);
   const nuS = A.num.life === B.num.life ? 2 : ga === gb ? 1 : 0;
   const nuT = A.num.life === B.num.life ? P.num.same : ga === gb ? P.num.group.replace('{g}', P.num.groups[ga]) : P.num.diff.replace('{a}', P.num.groups[ga]).replace('{b}', P.num.groups[gb]);
-  out.push(['数秘術', `ライフパス ${A.num.life} × ${B.num.life}`, nuT, nuS]);
+  out.push(['数秘術', `生まれの数 ${A.num.life} × ${B.num.life}`, nuT, nuS]);
   // 算命
   const same = A.sanmei.tenchu[0] === B.sanmei.tenchu[0];
   const tn = x => M.BR[x.sanmei.tenchu[0]] + M.BR[x.sanmei.tenchu[1]];
-  out.push(['算命学', `${tn(A)}天中殺 × ${tn(B)}天中殺`, same ? P.tenchu.same : P.tenchu.diff, same ? 1 : 0]);
+  out.push(['算命学', `${same ? '運気の波が同じタイプ' : '運気の波が違うタイプ'}${term(tn(A) + '天中殺 × ' + tn(B) + '天中殺')}`, same ? P.tenchu.same : P.tenchu.diff, same ? 1 : 0]);
   const total = out.reduce((s, x) => s + x[3], 0);
   const pct = Math.max(15, Math.min(99, Math.round(52 + total * 4)));
   const skS = sk ? sk.score : 0;
@@ -312,7 +317,7 @@ document.addEventListener('click', e => {
   $('#py').value = p.y; $('#pm').value = p.m; $('#pd').value = p.d; $('#pn').value = p.n || ''; pairRender(p);
 });
 function secAisho() {
-  return sec('s-aisho', '相性占い', '6つの術で見る、ふたりの相性', '気になる人の生年月日を入れると、宿曜・四柱推命・九星気学・西洋占星術・数秘術・算命学の6つの術で相性を占います。恋人・夫婦・友だち・仕事仲間など、どんな関係でも使えます。', pairForm(), 'aisho');
+  return sec('s-aisho', '相性占い', '6つの術で見る、ふたりの相性', '気になる人の生年月日を入れるだけで、6つの占いでふたりの相性を見ます。恋人・夫婦・友だち・仕事仲間など、どんな関係でも使えます。', pairForm(), 'aisho');
 }
 
 /* 西洋占星術 */
@@ -352,7 +357,7 @@ function secWest(R) {
   <p style="margin:4px 0">いちばん多いのは<b>${eTop}</b>（${T.elements_west[eTop]}）と<b>${mTop}</b>（${T.modes_west[mTop]}）です。</p>
   ${asp.length ? `<h3 style="font-size:17px;margin:14px 0 2px">目立つアスペクト（天体どうしの角度）</h3><ul style="margin:4px 0;padding-left:20px">${asp.map(a => `<li><b>${M.BODY_JA[a.a].replace(/（.*）/, '')}と${M.BODY_JA[a.b].replace(/（.*）/, '')}</b>：${a.name.replace(/（.*）/, '')}（誤差${a.orb.toFixed(1)}°）— ${T.aspects[a.type]}</li>`).join('')}</ul>` : ''}`)}
   ${how(['トロピカル方式（春分点を牡羊座0°とする方式）。', '天体の位置は自前の天文計算（太陽はVSOP87、月はMeeusの式、惑星はNASA JPLの近似軌道要素）。JPLの天体暦と比べて太陽0.001°、月0.02°、惑星0.02〜0.16°程度の差です。', R.hasTime ? 'ハウスはプラシーダス方式。' : '時刻がないので正午で計算し、月は1日の動きを見ています。', 'アスペクトの許容度（オーブ）は太陽・月を含むもの8°、それ以外6°。', '出生時刻は日本時間として扱います（1948〜51年のサマータイム期間は1時間戻します）。'])}`;
-  return sec('s-west', '西洋占星術', '太陽・月・惑星の星座', '生まれた瞬間の空の配置から、性格や才能を読む占星術です。', body, 'west');
+  return sec('s-west', '西洋占星術', '星座で見る性格', '生まれた瞬間の空の配置から、性格や才能を読む占星術です。', body, 'west');
 }
 
 /* 四柱推命 */
@@ -375,19 +380,19 @@ function secShichu(R) {
   const dai = S.daiun ? `<h3 style="font-size:17px;margin:14px 0 2px">大運（10年ごとの運の流れ）</h3><p style="margin:2px 0;font-size:14px">${S.daiun.forward ? '順行' : '逆行'}・${S.daiun.start}歳から</p>
    <div class="scroll"><table class="t mei"><tr>${S.daiun.list.map(x => `<th>${x.age}歳〜</th>`).join('')}</tr><tr>${S.daiun.list.map(x => `<td style="font-family:var(--mi);font-size:18px;font-weight:700">${x.gz}</td>`).join('')}</tr><tr>${S.daiun.list.map(x => `<td><small>${T.tsuhen[x.tsuhen].name}<br>${T.juniun[x.juniun].name}</small></td>`).join('')}</tr></table></div>` : `<p class="note">性別を選ぶと、10年ごとの運の流れ（大運）も出ます。</p>`;
   const edge = !R.hasTime && (M._.jstDay(R.pillars.setsuStart) === R.jdn || M._.jstDay(R.pillars.setsuNext) === R.jdn);
-  const body = `<div class="big"><div class="seal">${st.name}</div><div class="bt"><h3>日干は${st.name}（${st.read}）＝${st.img}</h3><p>五行は${ELN[M.STEM_EL[me]]}・${me % 2 ? '陰' : '陽'}</p></div></div>
-  ${easy(`あなたは<b>${st.img}</b>のような人。社会では「${T.tsuhen[mon.tsuhenZ].name}」の持ち味が出やすく、${first(T.tsuhen[mon.tsuhenZ].text)}`)}
+  const body = `<div class="big"><div class="seal">${st.name}</div><div class="bt"><h3>あなたは「${st.img}」タイプ</h3><p>生まれた日の性質${term('日干：' + st.name + '（' + st.read + '）')}・5つの気では${ELN[M.STEM_EL[me]]}</p></div></div>
+  ${easy(`あなたは<b>${st.img}</b>のような人。社会では「${TSU_PLAIN[mon.tsuhenZ]}」の持ち味が出やすく、${first(T.tsuhen[mon.tsuhenZ].text)}`)}
   <p>${st.text}</p>
   ${edge ? `<p class="warn">節入り（月の変わり目）の日の生まれです。生まれた時刻によって月柱（や年柱）が変わるので、わかれば時刻を入れてください。ここでは正午で計算しています。</p>` : ''}
   ${more('命式・五行・大運をくわしく見る', `<h3 style="font-size:17px;margin:14px 0 2px">命式</h3>${table}
-  <p style="font-size:14px;margin:4px 0">月柱の通変星<b>「${T.tsuhen[mon.tsuhenZ].name}」</b>は、社会での持ち味を表すとされます：${T.tsuhen[mon.tsuhenZ].text}</p>
+  <p style="font-size:14px;margin:4px 0">社会での持ち味は<b>「${TSU_PLAIN[mon.tsuhenZ]}」</b>${term('月柱の通変星：' + T.tsuhen[mon.tsuhenZ].name)}：${T.tsuhen[mon.tsuhenZ].text}</p>
   ${ts.length ? `<ul style="margin:6px 0;padding-left:20px;font-size:14.5px">${ts.map(t => `<li><b>${T.tsuhen[t].name}</b>：${T.tsuhen[t].text}</li>`).join('')}</ul>` : ''}
   <p style="font-size:14.5px;margin:6px 0">日柱の十二運<b>「${T.juniun[S.cols[2].juniun].name}」</b>：${T.juniun[S.cols[2].juniun].text}</p>
   <h3 style="font-size:17px;margin:14px 0 2px">五行のバランス</h3><div class="bars">${bars}</div>
   <p style="font-size:14px;margin:4px 0">空亡：${S.kuubou.map(b => M.BR[b]).join('')}（算命学の天中殺と同じもの）</p>
   ${dai}`)}
   ${how(['年柱は立春、月柱は節入り（日本時間・分単位）で切り替えます。', '日柱は0時で切り替えます。23時台の生まれは時柱を翌日の子の刻として出します。', '蔵干の通変星は本気（いちばん強い蔵干）で出しています。', '十二運は陽干順行・陰干逆行の方式です。', '大運の始まりの年齢は、生まれた時から次（逆行は前）の節入りまでの日数を3で割って四捨五入しています。', '真太陽時（生まれた土地の経度による時差）の補正はしていません。'])}`;
-  return sec('s-shichu', '四柱推命', '年月日時の干支と五行', '生まれた年・月・日・時を干支で表した「命式」から、性格や運の流れを読む中国の命術です。', body, 'shichu');
+  return sec('s-shichu', '四柱推命', '生まれた日の性質と運の流れ', '生まれた年・月・日・時を干支で表した「命式」から、性格や運の流れを読む中国の命術です。', body, 'shichu');
 }
 
 /* 算命学 */
@@ -402,8 +407,8 @@ function secSanmei(R) {
   const c = TEN[S.ten.center];
   const tc = M.BR[S.tenchu[0]] + M.BR[S.tenchu[1]], tt = T.tenchu[tc];
   const others = [...new Set([S.ten.north, S.ten.east, S.ten.west, S.ten.south].filter(x => x !== S.ten.center))];
-  const body = `<div class="big"><div class="seal s">${c.name.replace('星', '')}<br>星</div><div class="bt"><h3>中心の星は${c.name}</h3>${kw(c.kw)}</div></div>
-  ${easy(`中心の星は<b>${c.name}</b>。${first(c.text)}天中殺は<b>${tc}天中殺</b>で、${tt.period.split('と、')[0]}が整える時期です。`)}
+  const body = `<div class="big"><div class="seal s">${c.name.replace('星', '')}<br>星</div><div class="bt"><h3>心の中心は「${c.kw[0]}」の星</h3><p>${term(c.name)}</p>${kw(c.kw)}</div></div>
+  ${easy(`心の中心にあるのは<b>「${c.kw.join('・')}」</b>の星。${first(c.text)}運気がひと休みする充電期間（天中殺）は<b>${tt.period.split('と、')[0]}</b>です。`)}
   <p>${c.text}</p>
   ${more('人体星図・十二大従星をくわしく見る', `<h3 style="font-size:17px;margin:14px 0 2px">人体星図</h3>${grid}
   ${others.length ? `<ul style="margin:6px 0;padding-left:20px;font-size:14.5px">${others.map(t => `<li><b>${TEN[t].name}</b>（${TEN[t].kw.join('・')}）</li>`).join('')}</ul>` : ''}
@@ -414,7 +419,7 @@ function secSanmei(R) {
   <p class="note">天中殺は「悪いことが起こる時期」ではなく、自分の力だけで新しく始めるより、これまでの積み重ねを整えるのに向いた時期と考えられています。怖がる必要はありません。</p>
   <p style="font-size:13.5px;margin:4px 0">陰占：${S.inYin.join('・')}（年・月・日）／蔵干：${M.STEM[S.zokan.year]}・${M.STEM[S.zokan.month]}・${M.STEM[S.zokan.day]}（節入りから${R.pillars.daysFromSetsu}日目）</p>
   ${how(['年・月・日の干支（陰占）から人体星図（陽占）を出します。時刻は使いません。', '蔵干は節入りの日を1日目として数えた日数で選ぶ「二十八元」の方式です。', '十大主星の位置：頭＝年干、胸＝月支の蔵干、腹＝月干、左手＝年支の蔵干、右手＝日支の蔵干（それぞれ日干との関係）。', '十二大従星：初年＝年支、中年＝月支、晩年＝日支（日干との関係）。'])}`;
-  return sec('s-sanmei', '算命学', '人体星図と天中殺', '干支をもとに日本で独自に体系化された命術で、生まれ持った星の配置を「人体星図」で表します。', body, 'sanmei');
+  return sec('s-sanmei', '算命学', '心の星と運気の充電期間', '干支をもとに日本で独自に体系化された命術で、生まれ持った星の配置を「人体星図」で表します。', body, 'sanmei');
 }
 
 /* 九星気学 */
@@ -423,20 +428,20 @@ function secKyusei(R, D) {
   const b = M.board(K.hon);
   const order = ['南東', '南', '南西', '東', '中', '西', '北東', '北', '北西'];
   const yb = `<div class="compass" style="transform:none">${order.map(k => `<div class="${k === '中' ? 'c' : ''}"><b>${k === '中' ? '中央' : k}</b>${'〇一二三四五六七八九'[b[k]]}</div>`).join('')}</div>`;
-  const body = `<div class="big"><div class="seal s">${h.name.slice(0, 2)}<br>${h.name.slice(2)}</div><div class="bt"><h3>本命星は${h.name}</h3><p>月命星は${g.name}</p>${kw(h.kw)}</div></div>
-  ${easy(`本命星は<b>${h.name}</b>。${first(h.text)}`)}
+  const body = `<div class="big"><div class="seal s">${h.name.slice(0, 2)}<br>${h.name.slice(2)}</div><div class="bt"><h3>生まれ年の星は${h.name}</h3><p>${term('本命星')}　生まれ月の星は${g.name}${term('月命星')}</p>${kw(h.kw)}</div></div>
+  ${easy(`生まれ年の星は<b>${h.name}</b>。${first(h.text)}`)}
   <p>${h.text}</p>
   <p style="font-size:14.5px"><b>月命星 ${g.name}</b>：内面や子どものころの性質を表すとされます。キーワードは「${g.kw.join('・')}」。</p>
   ${more('生まれ年の盤を見る', `<p style="font-size:13px;margin:0;color:var(--sub)">九星の盤は伝統的に南を上に描きます（上が南）。${h.name}が中央です。</p>${yb}`)}
   <p style="font-size:14.5px">今月の吉方位は「今日の運勢」に出しています。</p>
   ${how(['本命星は立春で年が切り替わります。', '月命星は節入りで切り替わり、本命星のグループ（一四七・二五八・三六九）で寅月の星を決めて1か月ごとに1つずつ下げています。', '盤は中央の星から「中→北西→西→北東→南→北→南西→東→南東」の順に星を飛ばしています。'])}`;
-  return sec('s-kyusei', '九星気学', '9つの星と方位', '生まれ年の星から性格を読み、星の巡りから良い方位や時期を見る、日本で広く親しまれている占いです。', body, 'kyusei');
+  return sec('s-kyusei', '九星気学', '生まれ年の星と方位', '生まれ年の星から性格を読み、星の巡りから良い方位や時期を見る、日本で広く親しまれている占いです。', body, 'kyusei');
 }
 
 /* 紫微斗数 */
 function secShibi(R) {
   const S = R.shibi;
-  if (!S) return sec('s-shibi', '紫微斗数', '12の宮と星', '旧暦の生年月日と生まれた時刻から「命盤」を作り、12の宮に並ぶ星で人生の各分野を読む中国の命術です。', `<p class="warn">紫微斗数は、生まれた時刻がないと命盤が作れません。時刻がわかる方は、上の入力欄で「生まれた時刻」を選んでもう一度占ってください。だいたいの時刻（2時間ごとの区切り）がわかれば十分です。</p>`, 'shibi');
+  if (!S) return sec('s-shibi', '紫微斗数', '人生の分野ごとの星', '旧暦の生年月日と生まれた時刻から「命盤」を作り、12の宮に並ぶ星で人生の各分野を読む中国の命術です。', `<p class="warn">紫微斗数は、生まれた時刻がないと命盤が作れません。時刻がわかる方は、上の入力欄で「生まれた時刻」を選んでもう一度占ってください。だいたいの時刻（2時間ごとの区切り）がわかれば十分です。</p>`, 'shibi');
   const pos = { 5: [0, 0], 6: [0, 1], 7: [0, 2], 8: [0, 3], 4: [1, 0], 9: [1, 3], 3: [2, 0], 10: [2, 3], 2: [3, 0], 1: [3, 1], 0: [3, 2], 11: [3, 3] };
   const huaTag = n => S.hua[n] ? `<span class="hua ${S.hua[n]}">${S.hua[n]}</span>` : '';
   const cells = S.palaces.map(p => {
@@ -451,8 +456,8 @@ function secShibi(R) {
   const main = S.main.length ? S.main : S.borrowed;
   const desc = main.map(n => `<li><b>${n}</b>${S.hua[n] ? `（${T.shibi._hua[S.hua[n]].split('：')[0]}）` : ''}：${T.shibi[n]}</li>`).join('');
   const hua = Object.entries(S.hua).map(([n, h]) => { const p = S.palaces.find(x => x.stars.includes(n) || x.aux.includes(n)); return `<li>${T.shibi._hua[h]} … <b>${n}</b>${p ? `（${p.name}＝${T.shibi._palace[p.name]}）` : ''}</li>`; }).join('');
-  const body = `<div class="big"><div class="seal s">${(S.main.length ? S.main : ['空宮']).join('<br>')}</div><div class="bt"><h3>命宮の星は${S.main.length ? S.main.join('・') : '空宮（主星なし）'}</h3><p>${S.kyokuName}・命宮は${M.BR[S.ming]}の宮</p></div></div>
-  ${easy(`命宮の星は<b>${main.join('・') || '空宮'}</b>。${main.length ? first(T.shibi[main[0]]) : ''}`)}
+  const body = `<div class="big"><div class="seal s">${(S.main.length ? S.main : ['空宮']).join('<br>')}</div><div class="bt"><h3>あなたの中心の星は${S.main.length ? S.main.join('・') : 'なし（空宮）'}</h3><p>${S.kyokuName}・命宮は${M.BR[S.ming]}の宮</p></div></div>
+  ${easy(`人生の中心を表す場所（命宮）にある星は<b>${main.join('・') || '空宮'}</b>。${main.length ? first(T.shibi[main[0]]) : ''}`)}
   ${S.main.length ? '' : `<p>${T.shibi._empty}（向かいの星：${(S.borrowed || []).join('・') || 'なし'}）</p>`}
   <ul style="margin:6px 0;padding-left:20px">${desc}</ul>
   <h3 style="font-size:17px;margin:14px 0 2px">命盤</h3>
@@ -461,7 +466,7 @@ function secShibi(R) {
   ${more('生まれ年の四化を見る', `<ul style="margin:4px 0;padding-left:20px;font-size:14.5px">${hua}</ul>`)}
   ${S.dai ? '' : `<p class="note">性別を選ぶと、10年ごとの運の流れ（大限）も命盤に出ます。</p>`}
   ${how(['旧暦は日本の旧暦（天保暦の方式、日本時間）で出しています。中国の農暦と1日ずれる月があります。', '年の干支は旧暦の正月で切り替えます。23時台の生まれは翌日の子の刻として扱います。', '閏月生まれは、15日までをその月、16日以降を翌月として扱います。', '命宮は寅の宮から生まれ月の数だけ進み、生まれた時刻の数だけ戻した宮。五行局は命宮の干支の納音で決めています。', '四化の表は一般的なもの（庚年は太陽・武曲・太陰・天同）を使っています。流派によって一部の星が違います。'])}`;
-  return sec('s-shibi', '紫微斗数', '12の宮と星', '旧暦の生年月日と生まれた時刻から「命盤」を作り、12の宮に並ぶ星で人生の各分野を読む中国の命術です。', body, 'shibi');
+  return sec('s-shibi', '紫微斗数', '人生の分野ごとの星', '旧暦の生年月日と生まれた時刻から「命盤」を作り、12の宮に並ぶ星で人生の各分野を読む中国の命術です。', body, 'shibi');
 }
 
 /* 宿曜 */
@@ -472,13 +477,13 @@ function secSukuyo(R, D) {
   // 相性の早見（自分の宿から見た 27 宿の関係）
   const groups = {}; for (let i = 0; i < 27; i++) { const r = M.sankuRel(S.shuku, i); (groups[r] = groups[r] || []).push(M.SHUKU[i]); }
   const order = ['栄', '親', '友', '成', '安', '衰', '危', '壊', '命', '業', '胎'];
-  const body = `<div class="big"><div class="seal">${name}<br><small style="font-size:13px">宿</small></div><div class="bt"><h3>本命宿は${name}宿</h3><p>${lunarJa(R.lunar)}生まれ</p></div></div>
-  ${easy(`本命宿は<b>${name}宿</b>。${first(tx)}`)}
+  const body = `<div class="big"><div class="seal">${name}<br><small style="font-size:13px">宿</small></div><div class="bt"><h3>あなたの宿は${name}宿</h3><p>生まれた日に月があった場所${term('本命宿')}・${lunarJa(R.lunar)}生まれ</p></div></div>
+  ${easy(`生まれた日に月があった場所は<b>${name}宿</b>。${first(tx)}`)}
   <p>${tx}</p>
   ${rel ? `<p style="font-size:14.5px">今日は<b>${M.SHUKU[D.shuku]}宿</b>の日で、あなたから見て<b>「${rel.name}」</b>の関係。${rel.day}</p>` : ''}
   ${more('相性の早見表（三九の秘法）を見る', `<div class="scroll"><table class="t"><tr><th>関係</th><th>相手の宿</th><th>どんな関係？</th></tr>${order.map(k => `<tr><th>${k}</th><td>${groups[k].map(x => x + '宿').join('・')}</td><td><small>${T.sanku[k].text}</small></td></tr>`).join('')}</table></div>`)}
   ${how(['旧暦の各月1日の宿（1月＝室、2月＝奎 … 12月＝虚）から、生まれた日の数だけ進めます。閏月は前の月と同じ扱いです。', '27宿（牛宿を除く）の方式です。旧暦は日本の旧暦（天保暦の方式）を使っています。', '凌犯期間（吉凶が入れ替わる期間）はまだ反映していません。'])}`;
-  return sec('s-sukuyo', '宿曜占星術', '27の宿と相性', '月の通り道を27に分けた「宿」で性格や相性を読む、インド生まれで空海が日本に伝えたとされる占星術です。', body, 'sukuyo');
+  return sec('s-sukuyo', '宿曜占星術', '生まれた日の月で見る性格', '月の通り道を27に分けた「宿」で性格や相性を読む、インド生まれで空海が日本に伝えたとされる占星術です。', body, 'sukuyo');
 }
 
 /* 数秘術 */
@@ -487,14 +492,14 @@ function secNum(R) {
   const nameBlock = N.expr ? `<h3 style="font-size:17px;margin:14px 0 2px">名前の数（${esc(N.name)}）</h3>
    <ul style="margin:4px 0;padding-left:20px;font-size:14.5px"><li>運命数（名前のすべての文字）<b>${N.expr}</b>：${T.num[N.expr].kw.join('・')}</li>${N.soul ? `<li>魂の数（母音）<b>${N.soul}</b>：${T.num[N.soul].kw.join('・')}</li>` : ''}${N.pers ? `<li>人格数（子音）<b>${N.pers}</b>：${T.num[N.pers].kw.join('・')}</li>` : ''}</ul>`
     : `<p class="note">名前のローマ字を入れると、運命数・魂の数・人格数も出ます。</p>`;
-  const body = `<div class="big"><div class="seal" style="font-size:40px">${N.life}</div><div class="bt"><h3>ライフパス数は${N.life}</h3><p>生年月日の数字をすべて足した合計${N.sum}から</p>${kw(L.kw)}</div></div>
-  ${easy(`ライフパス数は<b>${N.life}</b>。${first(L.text)}`)}
+  const body = `<div class="big"><div class="seal" style="font-size:40px">${N.life}</div><div class="bt"><h3>あなたの数は${N.life}</h3><p>生年月日の数字をすべて足した合計${N.sum}から</p>${kw(L.kw)}</div></div>
+  ${easy(`生年月日から出したあなたの数は<b>${N.life}</b>${term('ライフパス数')}。${first(L.text)}`)}
   <p>${L.text}</p>
   <p style="font-size:14.5px"><b>誕生数 ${N.birth}</b>（生まれた日の数）：${B.kw.join('・')}。${B.text.split('。')[0]}。</p>
   <p style="font-size:14.5px"><b>今年の個人年 ${N.pyear}</b>：${T.pyear[N.pyear]}</p>
   ${nameBlock}
   ${how(['ライフパス数は、生年月日の数字を1けたずつすべて足し、1けたになるまで足し続けます。途中で11・22・33になったら止めます（マスターナンバー）。', '名前はピタゴラス式（A=1 … I=9、J=1 …）。母音はA・E・I・O・Uです。', '個人年＝生まれた月と日＋今年の数を1けたにしたものです。'])}`;
-  return sec('s-num', '数秘術', '生年月日と名前の数', '生年月日や名前を数に置きかえ、その数が持つ意味から性格や運の流れを読む、西洋で発展した占いです。', body, 'num');
+  return sec('s-num', '数秘術', '生年月日の数で見る性格', '生年月日や名前を数に置きかえ、その数が持つ意味から性格や運の流れを読む、西洋で発展した占いです。', body, 'num');
 }
 
 /* ---------- 起動 ---------- */
