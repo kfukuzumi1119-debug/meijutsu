@@ -240,3 +240,20 @@ ul.tips li{background:#f6efdf;border-radius:4px;padding:7px 10px;font-size:14.5p
 @media (max-width:640px){.plist2 .pa span small{display:inline;margin-left:4px}}
 small.term{font-family:var(--go);font-weight:400;font-size:11.5px;color:#8a8070;margin:0 2px;white-space:nowrap}
 .bn small.term{color:#cbbf9f}
+/* 点数 */
+.cats .pt{display:block;font-family:var(--mi);font-weight:700;font-size:24px;color:var(--ink);line-height:1.2}
+.cats .pt small{font-size:12px;margin-left:1px}
+.pbar{display:block;height:6px;background:#e9dfca;border-radius:3px;overflow:hidden;margin:3px 6px 0}
+.pbar i{display:block;height:100%;background:var(--kin2);border-radius:3px}
+.pbar i.hi{background:linear-gradient(90deg,#c9a45c,#b8485f)}.pbar i.lo{background:#9aa0a6}
+.total{font-size:14px;color:var(--sub)}.total b{font-family:var(--mi);font-size:30px;color:var(--beni);margin:0 2px}
+.wd .wp{font-family:var(--mi);font-weight:700;font-size:15px;line-height:1.1}.wd .wp small{font-size:10px}
+.wd.on .wp{color:#fff}
+/* 有名人 */
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.fm{border:1px solid #dcc58f;border-radius:6px;background:linear-gradient(180deg,#fffaf0,#fff);padding:10px 12px}
+.fn{font-family:var(--mi);font-weight:700;font-size:19px}.fn small{display:block;font-family:var(--go);font-weight:400;font-size:12px;color:var(--sub)}
+.fd{font-size:13px;color:var(--sub)}
+.same{display:inline-block;margin-left:6px;background:var(--beni);color:#fff;font-size:11px;padding:0 6px;border-radius:2px}
+.fs{margin:4px 0 2px;font-size:13px}.fs b{font-family:var(--mi);font-size:22px;color:var(--beni)}
+.fw{font-size:13px;line-height:1.6}

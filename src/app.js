@@ -80,25 +80,37 @@ const TSU_WORK = [3, 3, 3, 3, 4, 5, 2, 5, 3, 4], TSU_MONEY = [3, 2, 4, 2, 5, 5, 
 const STAR_WORD = ['', 'ひと休みの日', 'いつもどおりが吉', 'まずまず好調', '追い風の日', '絶好調の日'];
 const STAR_SHORT = ['', 'ひと休み', 'ふつう', 'まずまず', '好調', '絶好調'];
 const lv = (n) => Math.max(1, Math.min(5, n));
+// 十二運の強さ（算命学の十二大従星のエネルギー：長生〜養の順）
+const JU_E = [9, 7, 10, 11, 12, 8, 4, 2, 5, 1, 3, 6];
+const clampP = v => Math.max(12, Math.min(99, Math.round(v)));
+const ptStars = p => p >= 85 ? 5 : p >= 70 ? 4 : p >= 55 ? 3 : p >= 40 ? 2 : 1;
 function dayInfo(R, date) {
   const D = M.today(R, date);
   const sk = D.shukuRel ? T.sanku[D.shukuRel] : null, mr = T.moonrel[D.moonRel];
-  const score = (sk ? sk.score : 0) + mr.score + TSU_SCORE[D.tsuhen] + (D.tenchuDay ? -1 : 0);
-  const stars = score <= -2 ? 1 : score <= 0 ? 2 : score <= 2 ? 3 : score <= 4 ? 4 : 5;
-  const tc = D.tenchuDay ? -1 : 0;
+  const tc = D.tenchuDay ? 1 : 0, en = (JU_E[D.juniun] - 6.5);   // その日の勢い（-5.5〜+5.5）
   const cat = {
-    '対人運': lv((sk ? sk.score : 0) + 3 + tc),
-    '仕事運': lv(TSU_WORK[D.tsuhen] + tc),
-    '金運': lv(TSU_MONEY[D.tsuhen] + tc),
-    '気分': lv({ '-1': 2, 0: 3, 1: 4, 2: 5 }[mr.score])
+    '対人運': clampP(58 + (sk ? sk.score : 0) * 13 + en * 1.6 - tc * 10),
+    '仕事運': clampP(28 + TSU_WORK[D.tsuhen] * 11 + en * 2.2 - tc * 10),
+    '金運': clampP(26 + TSU_MONEY[D.tsuhen] * 11 + en * 1.4 - tc * 8),
+    '気分': clampP(58 + mr.score * 13 + en * 1.2 - tc * 6)
   };
+  const v = Object.values(cat), avg = v.reduce((a, b) => a + b, 0) / 4;
+  const pts = clampP(avg * 0.7 + Math.max(...v) * 0.3);
+  const stars = ptStars(pts);
   const luckyEl = (M.STEM_EL[D.dgz % 10] + 1) % 5;
-  return Object.assign(D, { date, sk, mr, stars, cat, luckyEl, ts: T.tsuhen[D.tsuhen] });
+  return Object.assign(D, { date, sk, mr, stars, pts, cat, luckyEl, ts: T.tsuhen[D.tsuhen] });
 }
-const dots = n => `<span class="dots" aria-label="5段階中${n}">${'●'.repeat(n)}<i>${'●'.repeat(5 - n)}</i></span>`;
 const starStr = n => `${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i>`;
 function addDays(base, k) { const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, 12); return d; }
 let CUR = null;   // いま表示している結果
+function catMsg(cat, past) {
+  const e = Object.entries(cat), mx = Math.max(...e.map(x => x[1])), mn = Math.min(...e.map(x => x[1]));
+  const top = e.filter(x => x[1] === mx).map(x => `<b>${x[0]}（${x[1]}点）</b>`).join('と'), low = e.filter(x => x[1] === mn).map(x => x[0]).join('と');
+  if (mx < 50) return past ? '全体に控えめな一日でした。' : '全体に控えめな日。無理をせず、いつもの用事を丁寧に。';
+  if (mx - mn < 8) return past ? '全体にバランスのとれた一日でした。' : '全体にバランスのとれた日です。';
+  return past ? `${top}が好調で、${low}はやや控えめな一日でした。` : `いちばん好調なのは${top}。${low}はやや控えめなので、そこだけ少し慎重に。`;
+}
+const ptBar = (n, v) => `<div><b>${n}</b><span class="pt">${v}<small>点</small></span><span class="pbar"><i style="width:${v}%" class="${v >= 70 ? 'hi' : v < 45 ? 'lo' : ''}"></i></span></div>`;
 function catMsg(cat, past) {
   const e = Object.entries(cat), mx = Math.max(...e.map(x => x[1])), mn = Math.min(...e.map(x => x[1]));
   const top = e.filter(x => x[1] === mx).map(x => `<b>${x[0]}</b>`).join('と'), low = e.filter(x => x[1] === mn).map(x => x[0]).join('と');
@@ -113,10 +125,10 @@ function dayDetail(R, I, k) {
   const past = k < 0;
   return `<div class="dhead">
     <div class="dl"><div class="dlab">${label}の運勢${past ? '<small>（ふりかえり）</small>' : ''}</div><div class="ddate">${date.getMonth() + 1}月${date.getDate()}日（${wd}）<small>${lunarJa(I.lunar)}</small></div></div>
-    <div class="dr"><div class="bigstars">${starStr(I.stars)}</div><div class="dword">${STAR_WORD[I.stars]}</div></div>
+    <div class="dr"><div class="total">総合 <b>${I.pts}</b>点</div><div class="bigstars">${starStr(I.stars)}</div><div class="dword">${STAR_WORD[I.stars]}</div></div>
    </div>
    <p class="dmsg">${past ? '昨日は' : ''}${esc(T.pday[I.pday].replace('日。', '日'))}${past ? 'でした。' : '。'}${catMsg(I.cat, past)}</p>
-   <div class="cats">${Object.entries(I.cat).map(([n, v]) => `<div><b>${n}</b>${dots(v)}</div>`).join('')}</div>
+   <div class="cats">${Object.entries(I.cat).map(([n, v]) => ptBar(n, v)).join('')}</div>
    <div class="lucky">
     <div><small>ラッキーカラー</small><b><span class="sw e${I.luckyEl}"></span>${T.gogyo.colors[I.luckyEl]}</b></div>
     <div><small>ラッキーナンバー</small><b>${I.pday}</b></div>
@@ -137,9 +149,9 @@ function secToday(R) {
     const k = i - 1, d = I.date;
     return `<button type="button" class="wd s${I.stars}${i === 1 ? ' on' : ''}${d.getDay() === 0 ? ' sun' : d.getDay() === 6 ? ' sat' : ''}" data-day="${i}">
       <span class="wl">${k === -1 ? '昨日' : k === 0 ? '今日' : k === 1 ? '明日' : WD[d.getDay()]}</span><span class="wn">${d.getMonth() + 1}/${d.getDate()}</span>
-      <span class="wbar"><i style="height:${I.stars * 20}%"></i></span><span class="ws">${'★'.repeat(I.stars)}</span><span class="ww">${STAR_SHORT[I.stars]}</span></button>`;
+      <span class="wbar"><i style="height:${I.pts}%"></i></span><span class="wp">${I.pts}<small>点</small></span><span class="ws">${'★'.repeat(I.stars)}</span><span class="ww">${STAR_SHORT[I.stars]}</span></button>`;
   }).join('');
-  const best = days.slice(1).reduce((a, b) => b.stars > a.stars ? b : a);
+  const best = days.slice(1).reduce((a, b) => b.pts > a.pts ? b : a);
   const D = days[1], dir = D.month.dirs.dirs;
   const comp = ['北西', '北', '北東', '西', '中', '東', '南西', '南', '南東'].map(k => {
     if (k === '中') return `<div class="c"><b>中央</b>${'〇一二三四五六七八九'[D.month.star]}</div>`;
@@ -147,14 +159,14 @@ function secToday(R) {
   }).join('');
   const goods = Object.keys(dir).filter(k => dir[k].good);
   const body = `<h3 class="h3">1週間の運勢</h3>
-  <p class="sub2">日付を押すと、その日の運勢を表示します。この先7日でいちばん良いのは <b>${best.date.getMonth() + 1}月${best.date.getDate()}日（${WD[best.date.getDay()]}）</b> です。</p>
+  <p class="sub2">日付を押すと、その日の運勢を表示します。この先7日でいちばん良いのは <b>${best.date.getMonth() + 1}月${best.date.getDate()}日（${WD[best.date.getDay()]}）の${best.pts}点</b> です。</p>
   <div class="week">${week}</div>
   <div class="dcard" id="dcard">${dayDetail(R, D, 0)}</div>
   <h3 class="h3">今月の吉方位（九星気学）</h3>
   <p style="margin:0;font-size:14.5px">${goods.length ? `<b>${goods.join('・')}</b>が、あなた（${T.kyusei[R.kyusei.hon].name}）にとっての吉方位です。旅行やお出かけの参考に。` : '今月は本命星にとっての吉方位がありません。遠出は来月以降の計画にすると安心です。'}</p>
   <div class="compass" aria-label="方位盤（上が北）">${comp}</div>
   <p class="note">方位盤は上が北。緑が今月おすすめの方位、赤は九星気学で今月は避けたほうがよいとされる方位です。</p>
-  ${how(['星の数（総合）は、宿曜（今日の宿とあなたの本命宿の関係）・四柱推命（今日の干支の通変星）・西洋占星術（今日の月の星座とあなたの太陽星座の角度）の点数を足し、天中殺の日は1つ下げて5段階にしています。', '対人運は宿曜、仕事運と金運は四柱推命の通変星、気分は月の角度から出しています。', 'ラッキーナンバーは数秘術の個人日（生まれた月日＋その日の年月日を1けたにした数）です。', 'ラッキーカラーは、その日の干の五行が生み出す五行（木→火→土→金→水→木）の色です。', '吉方位：月盤で本命星と相生・比和の星がある方位から、五黄殺・暗剣殺・本命殺・本命的殺・月破を除いています。'])}`;
+  ${how(['対人運は宿曜、仕事運と金運は四柱推命の通変星、気分は月の角度を中心に、その日の勢い（算命学の十二大従星のエネルギー）を加えて100点満点にしています。天中殺の日は少し下げています。', '総合点は4つの点数の平均に、いちばん高い点数を少し加えたものです。星の数は総合点から（85点以上で★5）。', 'ラッキーナンバーは数秘術の個人日（生まれた月日＋その日の年月日を1けたにした数）です。', 'ラッキーカラーは、その日の干の五行が生み出す五行（木→火→土→金→水→木）の色です。', '吉方位：月盤で本命星と相生・比和の星がある方位から、五黄殺・暗剣殺・本命殺・本命的殺・月破を除いています。'])}`;
   return sec('s-today', '今日の運勢', `${base.getMonth() + 1}月${base.getDate()}日（${WD[base.getDay()]}）・昨日から1週間先まで`, '', body, 'today');
 }
 document.addEventListener('click', e => {
@@ -174,6 +186,32 @@ function gogyoTally(R) {
   if (!w.moonRange) el[WEST_EL[T.signs[signOf(w.pos.moon)].el]] += 1;
   if (w.pos.asc !== undefined) el[WEST_EL[T.signs[signOf(w.pos.asc)].el]] += 1;
   return el;
+}
+let FAMOUS = null;
+function famousLike(R) {
+  if (!FAMOUS) FAMOUS = T.famous.map(([n, y, m, d, j]) => { const F = M.compute({ y, m, d }); return { n, y, m, d, j, F }; });
+  const sun = signOf(R.west.pos.sun);
+  return FAMOUS.map(f => {
+    const F = f.F, why = []; let sc = 0;
+    if (F.shichu.me === R.shichu.me) { sc += 3; why.push(`生まれた日の性質（${T.stems[R.shichu.me].img}タイプ）`); }
+    if (signOf(F.west.pos.sun) === sun) { sc += 2; why.push(`星座（${M.SIGNS[sun]}）`); }
+    if (F.sanmei.ten.center === R.sanmei.ten.center) { sc += 2; why.push(`心の中心の星（${T.sanmei_ten[R.sanmei.ten.center].kw[0]}の星）`); }
+    if (F.kyusei.hon === R.kyusei.hon) { sc += 2; why.push(`生まれ年の星（${T.kyusei[R.kyusei.hon].name}）`); }
+    if (R.sukuyo && F.sukuyo && F.sukuyo.shuku === R.sukuyo.shuku) { sc += 2; why.push(`宿（${R.sukuyo.name}）`); }
+    if (F.num.life === R.num.life) { sc += 2; why.push(`生まれの数（${R.num.life}）`); }
+    if (F.sanmei.tenchu[0] === R.sanmei.tenchu[0]) { sc += 1; why.push('運気の波'); }
+    const bday = f.m === R.input.m && f.d === R.input.d;
+    if (bday) sc += 1.5;
+    return { f, sc, why, bday };
+  }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc || a.f.y - b.f.y).slice(0, 4);
+}
+function famousBlock(R) {
+  const L = famousLike(R); if (!L.length) return '';
+  return `<h3 class="h3">あなたに似ている有名人</h3>
+  <p class="hint2" style="margin:0 0 6px">7つの占いで同じ結果が多い有名人です（似ている度合いの高い順）。</p>
+  <div class="fam">${L.map(({ f, sc, why, bday }) => `<div class="fm"><div class="fn">${esc(f.n)}<small>${esc(f.j)}</small></div><div class="fd">${f.y}年${f.m}月${f.d}日生まれ${bday ? '<span class="same">誕生日が同じ！</span>' : ''}</div>
+   <div class="fs">似ている度 <b>${Math.min(99, Math.round(40 + sc * 6))}</b>%</div><div class="fw">同じところ：${why.join('、') || '誕生日'}</div></div>`).join('')}</div>
+  <p class="note">有名人の生年月日は、広く公表されている情報（新暦）をもとに、時刻なしで計算しています。似ている度は、同じ結果になった占いの数と重みから出した目安です。</p>`;
 }
 function secSum(R) {
   const w = R.west, me = R.shichu.me, sm = R.sanmei, ky = R.kyusei;
@@ -230,6 +268,7 @@ function secSum(R) {
   const body = `<div class="easy"><b>あなたはこんな人</b><p>表の顔は<b>${esc(sunS.kw[0])}</b>、心の中心には<b>${esc(center.kw[0])}</b>、まわりには<b>${esc(hon.kw[0])}</b>と映り、人生のテーマは<b>${esc(nu.kw[0])}</b>。7つの術を合わせると、5つの気（木・火・土・金・水）のうち「${ELP[strong]}」がいちばん強いタイプです。</p></div>
   <p style="margin:4px 0 0">${birthLabel(R)} 生まれ${R.input.place && R.hasTime ? `（${esc(R.input.place)}）` : ''}</p>
   <div class="grid7">${cards}</div>
+  ${famousBlock(R)}
   <h3 class="h3">7つの術を合わせた「5つの気」のバランス</h3><p class="hint2" style="margin:0">東洋の占いでは、すべてを木・火・土・金・水の5つの気（五行）で表します。</p>
   <div class="bars">${bars}</div>
   <p>${T.gogyo.strong[strong]}</p>
@@ -278,9 +317,9 @@ function pairCalc(A, B) {
   const pct = Math.max(15, Math.min(99, Math.round(52 + total * 4)));
   const skS = sk ? sk.score : 0;
   const cats = {
-    '恋愛・結婚': lvStar(skS * 1.5 + stS + suS, [-2, 0, 2, 3.5]),
-    '友情・仲間': lvStar(skS + nuS + kyS + suS, [-2, 0, 2, 3.5]),
-    '仕事・協力': lvStar(skS + (sk && sk.r === '成' ? 2 : 0) + kyS + (same ? 1 : 0) + (['比和', '我生', '生我', '干合'].includes(stRel) ? 1 : 0), [-2, 0, 1.5, 3])
+    '恋愛・結婚': clampP(55 + (skS * 1.5 + stS + suS) * 7),
+    '友情・仲間': clampP(55 + (skS + nuS + kyS + suS) * 7),
+    '仕事・協力': clampP(55 + (skS + (sk && sk.r === '成' ? 2 : 0) + kyS + (same ? 1 : 0) + (['比和', '我生', '生我', '干合'].includes(stRel) ? 1 : 0)) * 8)
   };
   return { out, pct, cats, msg: P.total.find(x => pct >= x[0])[1] };
 }
@@ -300,10 +339,10 @@ function pairRender(p) {
   $('#pairOut').innerHTML = `<div class="pres">
    <div class="phead"><div class="ring" style="--p:${r.pct}"><b>${r.pct}<small>%</small></b></div>
     <div><div class="pwho">あなた × ${who}</div><div class="psub">${p.y}年${p.m}月${p.d}日生まれ</div><p class="pmsg">${r.msg}</p></div></div>
-   <div class="cats pc3">${Object.entries(r.cats).map(([n, v]) => `<div><b>${n}</b><span class="bigstars sm">${starStr(v)}</span></div>`).join('')}</div>
+   <div class="cats pc3">${Object.entries(r.cats).map(([n, v]) => ptBar(n, v)).join('')}</div>
    <p class="legend">◎ とても良い　〇 良い　― ふつう（良くも悪くもない）　△ 気をつけたい</p>
    <ul class="plist2">${r.out.map(([art, rel, tx, sc]) => `<li><div class="pa"><b>${art}</b><span class="${sc > 0 ? 'up' : sc < 0 ? 'dn' : ''}">${sc > 1 ? '◎<small>とても良い</small>' : sc > 0 ? '〇<small>良い</small>' : sc < 0 ? '△<small>気をつけたい</small>' : '―<small>ふつう</small>'}</span></div><div><div class="prel">${rel}</div><p>${tx}</p></div></li>`).join('')}</ul>
-   ${how(['相性のパーセントは、宿曜（三九の秘法）・四柱推命（日干どうしの五行と干合）・九星気学（本命星の五行）・西洋占星術（太陽星座の角度）・数秘術（ライフパス数）・算命学（天中殺のグループ）の6つの点数を足して出しています。', '◎〇はプラス、△は気をつけたい関係、―（ふつう）は良くも悪くもなく、相性の点数を上げも下げもしない関係です。', 'お相手は生年月日だけで計算しています（時刻は使いません）。お相手の情報は、この端末の外には送りません。'])}</div>`;
+   ${how(['相性のパーセントは、宿曜（三九の秘法）・四柱推命（日干どうしの五行と干合）・九星気学（本命星の五行）・西洋占星術（太陽星座の角度）・数秘術（ライフパス数）・算命学（天中殺のグループ）の6つの点数を足して出しています。', '恋愛・友情・仕事の点数は、6つの術のうちその分野に関わりの深いものの点数を重みづけして100点満点にしています。', '◎〇はプラス、△は気をつけたい関係、―（ふつう）は良くも悪くもなく、相性の点数を上げも下げもしない関係です。', 'お相手は生年月日だけで計算しています（時刻は使いません）。お相手の情報は、この端末の外には送りません。'])}</div>`;
 }
 document.addEventListener('submit', e => {
   if (e.target.id !== 'pf') return; e.preventDefault();
