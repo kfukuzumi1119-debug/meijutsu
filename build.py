@@ -21,6 +21,7 @@ if '<!--FAQ-->' not in src: src = src.replace('</head>', '<!--FAQ--><!--/FAQ-->\
 page = src.replace('{{TEXTS}}', json.dumps(TX, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')).replace('{{VER}}', VER)
 w('index.html', seo_faq.apply(page))
 for fn in ['style.css', 'calc.js', 'app.js']: shutil.copyfile(os.path.join(SRC, fn), os.path.join(PUB, fn))
+shutil.copytree(os.path.join(here, 'assets', 'img'), os.path.join(PUB, 'img'), dirs_exist_ok=True)
 for fn in ['favicon.svg', 'favicon-48.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'og-image.png']:
     if os.path.exists(os.path.join(here, 'assets', fn)): shutil.copyfile(os.path.join(here, 'assets', fn), os.path.join(PUB, fn))
 
