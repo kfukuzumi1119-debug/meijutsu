@@ -50,7 +50,7 @@ function run(o, scroll) {
   const R = M.compute(inp);
   if (placeNote) R.notes.push(placeNote);
   const D = M.today(R, new Date());
-  const html = [secToday(R), secSum(R), secWest(R), secShichu(R), secSanmei(R), secKyusei(R, D), secShibi(R), secSukuyo(R, D), secNum(R)].join('');
+  const html = [secToday(R), secSum(R), secAisho(), secWest(R), secShichu(R), secSanmei(R), secKyusei(R, D), secShibi(R), secSukuyo(R, D), secNum(R)].join('');
   $('#out').innerHTML = html;
   $('#result').classList.add('show');
   if (scroll) $('#s-today').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -187,17 +187,131 @@ function secSum(R) {
     ['s-num', '数秘術', `ライフパス ${R.num.life}`, nu.kw.join('・')]
   ].map(([id, a, v, s]) => `<a class="g7" href="#${id}" style="background-image:linear-gradient(#0b1430cc,#0b1430ee),url(img/${{'s-west':'west','s-shichu':'shichu','s-sanmei':'sanmei','s-kyusei':'kyusei','s-shibi':'shibi','s-sukuyo':'sukuyo','s-num':'num'}[id]}.jpg)"><div class="a">${a}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></a>`).join('');
   const bars = el.map((v, i) => `<span>${ELN[i]}</span><div class="b"><i class="e${i}" style="width:${Math.round(v / max * 100)}%"></i></div><span>${Math.round(v / tot * 100)}%</span>`).join('');
-  const kws = [...sunS.kw, ...center.kw, ...hon.kw, ...nu.kw];
+  const kws = [...new Set([...sunS.kw, ...center.kw, ...hon.kw, ...nu.kw])];
+  // 詳しい読み
+  const moon = w.moonRange ? null : T.signs[signOf(w.pos.moon)];
+  const venS = signOf(w.pos.venus), marS = signOf(w.pos.mars);
+  const monT = R.shichu.cols[1].tsuhenZ;
+  const shukuTx = su ? T.shuku[su.name.replace('宿', '')] || T.shuku[M.SHUKU[su.shuku]] : '';
+  const now = new Date(), age = now.getFullYear() - R.input.y - ((now.getMonth() + 1 < R.input.m || (now.getMonth() + 1 === R.input.m && now.getDate() < R.input.d)) ? 1 : 0);
+  const dai = R.shichu.daiun ? R.shichu.daiun.list.filter(x => x.age <= age).pop() : null;
+  const tcBr = sm.tenchu, yBr = y => ((y - 4) % 12 + 12) % 12;
+  const ty = now.getFullYear(); let nextTc = []; for (let y = ty; y < ty + 13 && nextTc.length < 2; y++) if (tcBr.includes(yBr(y))) nextTc.push(y);
+  const tcName = M.BR[tcBr[0]] + M.BR[tcBr[1]];
+  const goods = (() => { const d = M.today(R, now).month.dirs.dirs; return Object.keys(d).filter(k => d[k].good); })();
+  const ch = (n, title, inner) => `<div class="chap"><h3><span>${n}</span>${title}</h3>${inner}</div>`;
+  const detail = [
+    ch('一', 'あなたの本質', `<p>${T.el_core[strong]}</p>
+      <p>西洋占星術では、太陽が<b>${sunS.name}</b>。${sunS.text}</p>
+      <p>四柱推命で見ると、あなたの日干は<b>${stem.name}（${stem.img}）</b>。${first(stem.text)}算命学では心の中心に<b>${center.name}</b>があり、${center.text}</p>
+      <p>九星気学の本命星は<b>${hon.name}</b>。${first(hon.text)}${su ? `宿曜では<b>${su.name}</b>の生まれで、${first(shukuTx)}` : ''}</p>`),
+    ch('二', '恋愛・人間関係', `<p>恋愛のスタイルを表す金星は<b>${M.SIGNS[venS]}</b>にあります。${T.venus[venS]}</p>
+      ${moon ? `<p>素の気持ちを表す月は<b>${moon.name}</b>。${moon.moon}</p>` : ''}
+      <p>${T.el_love[strong]}</p>
+      <p class="hint2">気になる人との相性は、下の「相性占い」で見られます。</p>`),
+    ch('三', '仕事・才能', `<p>社会での持ち味を表す月柱の通変星は<b>${T.tsuhen[monT].name}</b>（算命学では${T.tsuhen[monT].sanmei}）。${T.tsuhen[monT].text}${T.work_tsuhen[monT]}</p>
+      <p>行動のスタイルを表す火星は<b>${M.SIGNS[marS]}</b>。${T.mars[marS]}</p>
+      ${w.pos.mc !== undefined ? `<p>社会での顔（MC）は<b>${M.SIGNS[signOf(w.pos.mc)]}</b>。キーワードは「${T.signs[signOf(w.pos.mc)].kw.join('・')}」で、これが仕事で目指す姿のヒントになります。</p>` : ''}
+      <p>${T.el_work[strong]}数秘術のライフパス<b>${R.num.life}</b>は「${nu.kw.join('・')}」の数。${first(nu.text)}</p>`),
+    ch('四', 'お金', `<p>${T.el_money[strong]}</p>
+      <p>四柱推命では、月柱の${T.tsuhen[monT].name}から見て、${[0, 1].includes(monT) ? '自分の力で稼ぐ・仲間と稼ぐ' : [2, 3].includes(monT) ? '才能や楽しみをお金に変える' : [4, 5].includes(monT) ? 'お金そのものを扱い、増やす' : [6, 7].includes(monT) ? '責任ある立場で信用を得て稼ぐ' : '知恵や専門知識を生かして稼ぐ'}のが向いている形です。</p>`),
+    ch('五', 'いまの運気の流れ', `<p>今年（${ty}年）は数秘術の個人年<b>${R.num.pyear}</b>。${T.pyear[R.num.pyear]}</p>
+      ${dai ? `<p>四柱推命の大運では、${dai.age}歳からの10年は<b>${dai.gz}（${T.tsuhen[dai.tsuhen].name}）</b>の時期。${T.tsuhen[dai.tsuhen].text}</p>` : `<p class="hint2">性別を選ぶと、10年ごとの運の流れ（大運）もここに出ます。</p>`}
+      <p>算命学の天中殺は<b>${tcName}天中殺</b>。${nextTc[0] === ty ? `<b>今年（${ty}年）は天中殺の年</b>です。新しく始めるより、これまでのことを整え、守りを固めるのに向いています。` : `次の天中殺の年は<b>${nextTc.join('年・')}年</b>。その前に新しいことの土台を作っておくと安心です。`}</p>`),
+    ch('六', '気をつけたいこと', `<p>${T.el_caution[strong]}</p>`),
+    ch('七', '開運のヒント', `<p>${T.gogyo.weak[weak]}</p>
+      <ul class="tips"><li><b>補い色</b>：${T.gogyo.colors[weak]}（少なめの「${ELN[weak]}」の色）</li><li><b>今月の吉方位</b>：${goods.length ? goods.join('・') : '今月はなし（来月以降に）'}</li><li><b>大切な数</b>：${R.num.life}（ライフパス数）</li><li><b>ラッキーカラー（今日）</b>：${T.gogyo.colors[(M.STEM_EL[M.today(R, now).dgz % 10] + 1) % 5]}</li></ul>`)
+  ].join('');
   const body = `<div class="easy"><b>あなたはこんな人</b><p>表の顔は<b>${esc(sunS.kw[0])}</b>、心の中心には<b>${esc(center.kw[0])}</b>、まわりには<b>${esc(hon.kw[0])}</b>と映り、人生のテーマは<b>${esc(nu.kw[0])}</b>。7つの術を合わせると、五行では「${ELN[strong]}」がいちばん強いタイプです。</p></div>
   <p style="margin:4px 0 0">${birthLabel(R)} 生まれ${R.input.place && R.hasTime ? `（${esc(R.input.place)}）` : ''}</p>
   <div class="grid7">${cards}</div>
-  <h3 style="font-size:17px;margin:16px 0 0">7つの術をまたいだ「五行」のバランス</h3>
+  <h3 class="h3">7つの術をまたいだ「五行」のバランス</h3>
   <div class="bars">${bars}</div>
-  <p>${T.gogyo.strong[strong]}</p><p>${T.gogyo.weak[weak]}</p>
-  <h3 style="font-size:17px;margin:16px 0 0">あなたを表すことば</h3>${kw(kws)}
+  <p>${T.gogyo.strong[strong]}</p>
+  <h3 class="h3">7つの術で読む、あなたのこと</h3>
+  ${detail}
+  <h3 class="h3">あなたを表すことば</h3>${kw(kws)}
   ${R.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
-  ${how(['四柱推命の8字（または時柱を除いた6字）の五行を1つずつ数え、九星気学の本命星（2点）、紫微斗数の五行局（2点）、西洋占星術の太陽（2点）・月（1点）・ASC（1点）のエレメントを足しています。', '西洋のエレメントは、火→火、地→土、水→水、風→木（八卦で風は木の気）に置きかえる独自の対応です。西洋には「金」にあたるものがないため、金はやや少なめに出やすくなります。'])}`;
+  ${how(['四柱推命の8字（または時柱を除いた6字）の五行を1つずつ数え、九星気学の本命星（2点）、紫微斗数の五行局（2点）、西洋占星術の太陽（2点）・月（1点）・ASC（1点）のエレメントを足しています。', '西洋のエレメントは、火→火、地→土、水→水、風→木（八卦で風は木の気）に置きかえる独自の対応です。西洋には「金」にあたるものがないため、金はやや少なめに出やすくなります。', '「本質」「恋愛」「仕事」などの読みは、いちばん強い五行、西洋占星術の金星・火星・月・MC、四柱推命の月柱の通変星と大運、算命学の天中殺、数秘術のライフパス数と個人年を組み合わせています。', '天中殺の年は、年の干支の十二支で判定しています（立春で切り替え）。'])}`;
   return sec('s-sum', '7つの命術のまとめ', '', '', body, 'sum');
+}
+
+
+/* 相性占い */
+const PKEY = 'meijutsu-pair-v1';
+const KY_EL = [null, 4, 2, 0, 0, 2, 3, 3, 2, 1];
+function elRel(a, b) { if (a === b) return '比和'; if ((a + 1) % 5 === b) return '我生'; if ((b + 1) % 5 === a) return '生我'; if ((a + 2) % 5 === b) return '我剋'; return '剋我'; }
+const numBase = n => ({ 11: 2, 22: 4, 33: 6 })[n] || n;
+const numGroup = n => [1, 5, 7].includes(n) ? 0 : [2, 4, 8].includes(n) ? 1 : 2;
+const lvStar = (v, t) => v <= t[0] ? 1 : v <= t[1] ? 2 : v <= t[2] ? 3 : v <= t[3] ? 4 : 5;
+function pairCalc(A, B) {
+  const P = T.pair, out = [];
+  // 宿曜
+  let sk = null; if (A.sukuyo && B.sukuyo) { const r = M.sankuRel(A.sukuyo.shuku, B.sukuyo.shuku); sk = { r, score: T.sanku[r].score }; out.push(['宿曜占星術', `${M.SHUKU[A.sukuyo.shuku]}宿 × ${M.SHUKU[B.sukuyo.shuku]}宿　「${r}」の関係`, P.sanku[r], sk.score * 2]); }
+  // 四柱推命
+  const a = A.shichu.me, b = B.shichu.me;
+  const stRel = Math.abs(a - b) === 5 ? '干合' : elRel(M.STEM_EL[a], M.STEM_EL[b]);
+  const stS = { 干合: 3, 比和: 1, 我生: 1, 生我: 2, 我剋: -1, 剋我: -1 }[stRel];
+  out.push(['四柱推命', `日干 ${M.STEM[a]} × ${M.STEM[b]}　「${stRel === '干合' ? '干合' : { 比和: '比和', 我生: '相生（あなた→相手）', 生我: '相生（相手→あなた）', 我剋: '相剋（あなた→相手）', 剋我: '相剋（相手→あなた）' }[stRel]}」`, P.stem[stRel], stS]);
+  // 九星
+  const kr = elRel(KY_EL[A.kyusei.hon], KY_EL[B.kyusei.hon]), kyS = { 比和: 1, 我生: 1, 生我: 1, 我剋: -1, 剋我: -1 }[kr];
+  out.push(['九星気学', `${T.kyusei[A.kyusei.hon].name} × ${T.kyusei[B.kyusei.hon].name}`, P.kyusei[kr], kyS]);
+  // 西洋
+  const sa = signOf(A.west.pos.sun), sb = signOf(B.west.pos.sun), dd = ((sb - sa) % 12 + 12) % 12, di = Math.min(dd, 12 - dd);
+  const suS = [1, 0, 1, -1, 2, 0, 1][di];
+  out.push(['西洋占星術', `太陽 ${M.SIGNS[sa]} × ${M.SIGNS[sb]}`, P.sun[di], suS]);
+  // 数秘
+  const la = numBase(A.num.life), lb = numBase(B.num.life), ga = numGroup(la), gb = numGroup(lb);
+  const nuS = A.num.life === B.num.life ? 2 : ga === gb ? 1 : 0;
+  const nuT = A.num.life === B.num.life ? P.num.same : ga === gb ? P.num.group.replace('{g}', P.num.groups[ga]) : P.num.diff.replace('{a}', P.num.groups[ga]).replace('{b}', P.num.groups[gb]);
+  out.push(['数秘術', `ライフパス ${A.num.life} × ${B.num.life}`, nuT, nuS]);
+  // 算命
+  const same = A.sanmei.tenchu[0] === B.sanmei.tenchu[0];
+  const tn = x => M.BR[x.sanmei.tenchu[0]] + M.BR[x.sanmei.tenchu[1]];
+  out.push(['算命学', `${tn(A)}天中殺 × ${tn(B)}天中殺`, same ? P.tenchu.same : P.tenchu.diff, same ? 1 : 0]);
+  const total = out.reduce((s, x) => s + x[3], 0);
+  const pct = Math.max(15, Math.min(99, Math.round(52 + total * 4)));
+  const skS = sk ? sk.score : 0;
+  const cats = {
+    '恋愛・結婚': lvStar(skS * 1.5 + stS + suS, [-2, 0, 2, 3.5]),
+    '友情・仲間': lvStar(skS + nuS + kyS + suS, [-2, 0, 2, 3.5]),
+    '仕事・協力': lvStar(skS + (sk && sk.r === '成' ? 2 : 0) + kyS + (same ? 1 : 0) + (['比和', '我生', '生我', '干合'].includes(stRel) ? 1 : 0), [-2, 0, 1.5, 3])
+  };
+  return { out, pct, cats, msg: P.total.find(x => pct >= x[0])[1] };
+}
+function pairForm() {
+  let list = []; try { list = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (_) {}
+  const yo = (from, to, sel) => { let h = ''; for (let i = from; i <= to; i++) h += `<option value="${i}"${i === sel ? ' selected' : ''}>${i}</option>`; return h; };
+  return `<form id="pf" class="pf"><div class="pfrow"><label>お相手の生年月日</label><span><select id="py">${yo(1900, 2100, 1990)}</select> 年 <select id="pm">${yo(1, 12, 1)}</select> 月 <select id="pd">${yo(1, 31, 1)}</select> 日</span></div>
+   <div class="pfrow"><label>呼び名<small>（任意）</small></label><input type="text" id="pn" maxlength="20" placeholder="例：パートナー、Aさん"></div>
+   <button class="btn" type="submit">相性を占う</button></form>
+   ${list.length ? `<div class="plist"><small>前に占った相手：</small>${list.map((p, i) => `<button type="button" class="pchip" data-pi="${i}">${esc(p.n || 'お相手')}（${p.y}/${p.m}/${p.d}）</button>`).join('')}</div>` : ''}
+   <div id="pairOut"></div>`;
+}
+function pairRender(p) {
+  const A = CUR && CUR.R; if (!A) return;
+  const B = M.compute({ y: p.y, m: p.m, d: p.d });
+  const r = pairCalc(A, B), who = esc(p.n || 'お相手');
+  $('#pairOut').innerHTML = `<div class="pres">
+   <div class="phead"><div class="ring" style="--p:${r.pct}"><b>${r.pct}<small>%</small></b></div>
+    <div><div class="pwho">あなた × ${who}</div><div class="psub">${p.y}年${p.m}月${p.d}日生まれ</div><p class="pmsg">${r.msg}</p></div></div>
+   <div class="cats pc3">${Object.entries(r.cats).map(([n, v]) => `<div><b>${n}</b><span class="bigstars sm">${starStr(v)}</span></div>`).join('')}</div>
+   <ul class="plist2">${r.out.map(([art, rel, tx, sc]) => `<li><div class="pa"><b>${art}</b><span class="${sc > 0 ? 'up' : sc < 0 ? 'dn' : ''}">${sc > 1 ? '◎' : sc > 0 ? '〇' : sc < 0 ? '△' : '・'}</span></div><div><div class="prel">${rel}</div><p>${tx}</p></div></li>`).join('')}</ul>
+   ${how(['相性のパーセントは、宿曜（三九の秘法）・四柱推命（日干どうしの五行と干合）・九星気学（本命星の五行）・西洋占星術（太陽星座の角度）・数秘術（ライフパス数）・算命学（天中殺のグループ）の6つの点数を足して出しています。', '◎〇はプラス、△は気をつけたい関係、・はどちらでもない関係です。', 'お相手は生年月日だけで計算しています（時刻は使いません）。お相手の情報は、この端末の外には送りません。'])}</div>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'pf') return; e.preventDefault();
+  const p = { y: +$('#py').value, m: +$('#pm').value, d: +$('#pd').value, n: $('#pn').value.trim() };
+  try { if ($('#keep').checked) { let l = JSON.parse(localStorage.getItem(PKEY) || '[]'); l = [p, ...l.filter(x => !(x.y === p.y && x.m === p.m && x.d === p.d))].slice(0, 6); localStorage.setItem(PKEY, JSON.stringify(l)); } } catch (_) {}
+  pairRender(p);
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('.pchip'); if (!c) return;
+  const l = JSON.parse(localStorage.getItem(PKEY) || '[]'), p = l[+c.dataset.pi]; if (!p) return;
+  $('#py').value = p.y; $('#pm').value = p.m; $('#pd').value = p.d; $('#pn').value = p.n || ''; pairRender(p);
+});
+function secAisho() {
+  return sec('s-aisho', '相性占い', '6つの術で見る、ふたりの相性', '気になる人の生年月日を入れると、宿曜・四柱推命・九星気学・西洋占星術・数秘術・算命学の6つの術で相性を占います。恋人・夫婦・友だち・仕事仲間など、どんな関係でも使えます。', pairForm(), 'aisho');
 }
 
 /* 西洋占星術 */
@@ -389,5 +503,5 @@ let lastDay = new Date().getDate();
 setInterval(() => { const d = new Date().getDate(); if (d !== lastDay) { lastDay = d; if ($('#result').classList.contains('show')) run(readForm(), false); } }, 60000);
 // テスト用：?test=1&y=..&m=..
 const q = new URLSearchParams(location.search);
-if (q.get('test')) { const o = { y: +q.get('y') || 1985, m: +q.get('m') || 11, d: +q.get('d') || 2 }; if (q.get('h')) { o.h = +q.get('h'); o.mi = +q.get('mi') || 0; } if (q.get('pl')) o.pl = +q.get('pl'); if (q.get('sex')) o.sex = q.get('sex'); if (q.get('name')) o.name = q.get('name'); writeForm(o); run(o, false); }
+if (q.get('test')) { const o = { y: +q.get('y') || 1985, m: +q.get('m') || 11, d: +q.get('d') || 2 }; if (q.get('h')) { o.h = +q.get('h'); o.mi = +q.get('mi') || 0; } if (q.get('pl')) o.pl = +q.get('pl'); if (q.get('sex')) o.sex = q.get('sex'); if (q.get('name')) o.name = q.get('name'); writeForm(o); run(o, false); if (q.get('py')) pairRender({ y: +q.get('py'), m: +q.get('pm'), d: +q.get('pd'), n: q.get('pn') || '' }); }
 })();

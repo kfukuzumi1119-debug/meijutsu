@@ -202,3 +202,13 @@ for i, (x, y) in enumerate(P5):
     for k in range(18, 0, -1): d.ellipse([x - k, y - k, x + k, y + k], fill=cols[i] + (int(14 * (18 - k) / 18 * 2),))
     gold_text(im, (x, y), '木火土金水'[i], 30, 255)
 save(im, 'sum.jpg')
+
+# 相性：ふたつの星を結ぶ金の糸
+im = banner(53, band_angle=-0.3, band_pos=0.5)
+d = ImageDraw.Draw(im, 'RGBA'); A, B = (760, 210), (1010, 120)
+pts = [(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - 60 * math.sin(t * math.pi)) for t in np.linspace(0, 1, 60)]
+d.line(pts, fill=(236, 170, 180, 170), width=2)
+for (x, y), col in ((A, (255, 200, 210)), (B, (255, 235, 190))):
+    for k in range(40, 0, -1): d.ellipse([x - k, y - k, x + k, y + k], fill=col + (int(5 + (40 - k) * 0.6),))
+flare(im, [(A[0], A[1], 1.2), (B[0], B[1], 1.2)], 16)
+save(im, 'aisho.jpg')
