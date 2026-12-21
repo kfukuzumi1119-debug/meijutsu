@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://meijutsu.hibitool.com/sitemap.xml

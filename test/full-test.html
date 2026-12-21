@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><body><pre id="o"></pre>
+<script src="../src/calc.js"></script>
+<script>
+const _=MJ._, out=[]; const p=s=>out.push(s);
+const D=Math.PI/180;
+// ASC・ハウスの点の高度を確かめる（ASC は高度0・東、MC は子午線）
+function altAz(lam, jd, lon, lat){ const T=(jd-2451545)/36525, e=23.4392911-0.0130042*T;
+  const ra=Math.atan2(Math.sin(lam*D)*Math.cos(e*D), Math.cos(lam*D))/D, dec=Math.asin(Math.sin(e*D)*Math.sin(lam*D))/D;
+  const gmst=280.46061837+360.98564736629*(jd-2451545); const H=((gmst+lon-ra)%360+360)%360;
+  const alt=Math.asin(Math.sin(lat*D)*Math.sin(dec*D)+Math.cos(lat*D)*Math.cos(dec*D)*Math.cos(H*D))/D; return {alt:alt.toFixed(3),H:H.toFixed(2)}; }
+for (const [y,m,d,h,mi,lon,lat] of [[1985,11,2,12,34,139.69,35.69],[1990,6,30,4,10,130.4,33.6],[2001,1,15,23,50,141.35,43.06]]){
+  const jd=_.jdJST(y,m,d,h,mi); const r=_.ascMc(jd,lon,lat);
+  p(`${y}-${m}-${d} ${h}:${mi} ASC=${r.asc.toFixed(2)} ${JSON.stringify(altAz(r.asc,jd,lon,lat))} MC=${r.mc.toFixed(2)} ${JSON.stringify(altAz(r.mc,jd,lon,lat))} cusps=${r.cusps.map(c=>c.toFixed(1)).join(',')}`);
+}
+const R=MJ.compute({y:1985,m:11,d:2,h:12,mi:34,lon:139.69,lat:35.69,sex:'m',name:'Taro Yamada',now:new Date(2026,11,21)});
+p('PILLARS '+['year','month','day','hour'].map(k=>MJ.gz(R.pillars[k])).join(' ')+' days='+R.pillars.daysFromSetsu);
+p('SHICHU '+JSON.stringify(R.shichu));
+p('SANMEI '+JSON.stringify(R.sanmei));
+p('KYUSEI '+JSON.stringify(R.kyusei));
+p('LUNAR '+JSON.stringify(R.lunar)+' SUKUYO '+JSON.stringify(R.sukuyo));
+p('SHIBI '+JSON.stringify({ming:R.shibi.ming,shin:R.shibi.shin,kyoku:R.shibi.kyokuName,year:R.shibi.yearGZ,main:R.shibi.main,ziwei:R.shibi.ziwei,pal:R.shibi.palaces.map(x=>x.name+MJ.BR[x.br]+':'+x.stars.join('')+'/'+x.aux.join('')),hua:R.shibi.hua,dai:R.shibi.dai.slice(0,3)}));
+p('WEST '+JSON.stringify({pos:Object.fromEntries(Object.entries(R.west.pos).map(([k,v])=>[k,MJ.SIGNS[Math.floor(v/30)]+(v%30).toFixed(1)])),el:R.west.el,mo:R.west.mo,asp:R.west.aspects.slice(0,6).map(a=>a.a+'-'+a.b+' '+a.type)}));
+p('NUM '+JSON.stringify(R.num));
+p('TODAY '+JSON.stringify(MJ.today(R,new Date(2026,11,21))));
+const R2=MJ.compute({y:1972,m:2,d:4,now:new Date(2026,11,21)});
+p('NO-TIME '+['year','month','day'].map(k=>MJ.gz(R2.pillars[k])).join(' ')+' kyusei='+JSON.stringify(R2.kyusei)+' moonRange='+JSON.stringify(R2.west.moonRange)+' sunEdge='+JSON.stringify(R2.west.sunEdge)+' shibi='+R2.shibi);
+document.getElementById('o').textContent=out.join('\n');
+</script>
