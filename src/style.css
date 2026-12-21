@@ -235,3 +235,6 @@ ul.tips li{background:#f6efdf;border-radius:4px;padding:7px 10px;font-size:14.5p
  .pc3 b{font-size:11.5px!important}
  .bigstars.sm{font-size:14px}
 }
+.plist2 .pa span small{display:block;font-size:11px;line-height:1.2}
+.legend{font-size:12.5px;color:var(--sub);margin:10px 0 0}
+@media (max-width:640px){.plist2 .pa span small{display:inline;margin-left:4px}}

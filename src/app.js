@@ -296,8 +296,9 @@ function pairRender(p) {
    <div class="phead"><div class="ring" style="--p:${r.pct}"><b>${r.pct}<small>%</small></b></div>
     <div><div class="pwho">あなた × ${who}</div><div class="psub">${p.y}年${p.m}月${p.d}日生まれ</div><p class="pmsg">${r.msg}</p></div></div>
    <div class="cats pc3">${Object.entries(r.cats).map(([n, v]) => `<div><b>${n}</b><span class="bigstars sm">${starStr(v)}</span></div>`).join('')}</div>
-   <ul class="plist2">${r.out.map(([art, rel, tx, sc]) => `<li><div class="pa"><b>${art}</b><span class="${sc > 0 ? 'up' : sc < 0 ? 'dn' : ''}">${sc > 1 ? '◎' : sc > 0 ? '〇' : sc < 0 ? '△' : '・'}</span></div><div><div class="prel">${rel}</div><p>${tx}</p></div></li>`).join('')}</ul>
-   ${how(['相性のパーセントは、宿曜（三九の秘法）・四柱推命（日干どうしの五行と干合）・九星気学（本命星の五行）・西洋占星術（太陽星座の角度）・数秘術（ライフパス数）・算命学（天中殺のグループ）の6つの点数を足して出しています。', '◎〇はプラス、△は気をつけたい関係、・はどちらでもない関係です。', 'お相手は生年月日だけで計算しています（時刻は使いません）。お相手の情報は、この端末の外には送りません。'])}</div>`;
+   <p class="legend">◎ とても良い　〇 良い　― ふつう（良くも悪くもない）　△ 気をつけたい</p>
+   <ul class="plist2">${r.out.map(([art, rel, tx, sc]) => `<li><div class="pa"><b>${art}</b><span class="${sc > 0 ? 'up' : sc < 0 ? 'dn' : ''}">${sc > 1 ? '◎<small>とても良い</small>' : sc > 0 ? '〇<small>良い</small>' : sc < 0 ? '△<small>気をつけたい</small>' : '―<small>ふつう</small>'}</span></div><div><div class="prel">${rel}</div><p>${tx}</p></div></li>`).join('')}</ul>
+   ${how(['相性のパーセントは、宿曜（三九の秘法）・四柱推命（日干どうしの五行と干合）・九星気学（本命星の五行）・西洋占星術（太陽星座の角度）・数秘術（ライフパス数）・算命学（天中殺のグループ）の6つの点数を足して出しています。', '◎〇はプラス、△は気をつけたい関係、―（ふつう）は良くも悪くもなく、相性の点数を上げも下げもしない関係です。', 'お相手は生年月日だけで計算しています（時刻は使いません）。お相手の情報は、この端末の外には送りません。'])}</div>`;
 }
 document.addEventListener('submit', e => {
   if (e.target.id !== 'pf') return; e.preventDefault();
